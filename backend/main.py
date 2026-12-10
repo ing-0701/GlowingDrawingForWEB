@@ -60,6 +60,7 @@ def upload_video(file: UploadFile):
             # ブラウザから受け取ったWebMを書き込む
             input_path.write_bytes(data)
 
+            # 映像だけをH.264に変換する。yuv420p用に縦横を偶数へ揃え、MP4の読み出しに必要な情報を先頭へ移す。
             try:
                 subprocess.run(
                     [

@@ -182,9 +182,6 @@
     <ClInclude Include="addons\ofxPaintCore\src\PaintSettings.h">
       <Filter>addons\ofxPaintCore\src</Filter>
     </ClInclude>
-    <ClInclude Include="addons\ofxPaintCore\src\CanvasView.h">
-      <Filter>addons\ofxPaintCore\src</Filter>
-    </ClInclude>
     <ClInclude Include="addons\ofxPaintCore\src\LayerExtension.h">
       <Filter>addons\ofxPaintCore\src</Filter>
     </ClInclude>
