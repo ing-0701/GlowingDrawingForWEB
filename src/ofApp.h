@@ -4,6 +4,10 @@
 #include "Ui.h"
 #include "ofMain.h"
 
+#ifndef __EMSCRIPTEN__
+#include "PaintEditor.h"
+#endif
+
 class ofApp : public ofBaseApp {
 
 public:
@@ -25,14 +29,15 @@ public:
 	void gotMessage(ofMessage msg);
 
 	void beforeDeleteAll();
-    paintcore::BrushSettings readBrushSettings();
 
 	const static int mainWidth = 800;
 	const static int mainHeight = 600;
 
 	PaintTool paintTool = PaintTool(mainWidth, mainHeight);
+#ifndef __EMSCRIPTEN__
+	paintcoreui::PaintEditor editor{ paintTool };
+#endif
 	ofPixels pixels;
-    ofColor brushColor = ofColor::black;
 
 	Ui ui = Ui(mainWidth);
 
@@ -44,6 +49,7 @@ public:
 
 #ifdef __EMSCRIPTEN__
 	void syncLayerStateToWeb();
+	paintcore::BrushSettings readBrushSettings();
 #else
 
 	// Glowスライダーの表示処理
@@ -53,10 +59,17 @@ public:
 	void onGlowParameterChanged(float & value);
 
 	// スライダーの値をレイヤーごとの変数に同期している最中かの判定
+	// ↑このコメントは誤りです
+	// 選択レイヤーに保存された値をスライダーに反映している間は、スライダーからの書き戻しを抑える。
 	bool syncingGlowControls = false;
 
 	// Glow関連スライダーの対象となってるレイヤー
 	int glowControlsLayerId = 0;
+
+	void syncLayerOpacityControl();
+	void onLayerOpacityChanged(float & value);
+	bool syncingLayerOpacity = false;
+	int layerOpacityLayerId = 0;
 
 #endif // __EMSCRIPTEN__
 };

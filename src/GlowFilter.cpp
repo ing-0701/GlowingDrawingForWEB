@@ -118,6 +118,8 @@ void GlowFilter::draw(ofFbo & source, float time) {
 	// ここまで！！
 
 	// 元画像が変化したときだけ改めてフィルターをかける
+	// ↑このコメントは誤りです
+	// 元画像の更新やsigmaの変更でキャッシュが無効になったときに、縮小とぼかしをやり直す。初回描画もここを通る。
 	if (glowNeedupdate) {
 		// ぼかす前の縮小画像を作る
 		downsampleInto(source, downsampleFbos[0]);
@@ -149,6 +151,7 @@ void GlowFilter::draw(ofFbo & source, float time) {
 		glowNeedupdate = false;
 	}
 
+	// 点滅はキャッシュした画像の合成倍率で表現する。周期や光量の変更だけなら、ぼかし画像は再利用できる。
 	const float phase = TWO_PI * time / glowPeriod;
 	const float amount = (1.0f - std::cos(phase)) * 0.5f;
 	const float minBrightness = 0.25f;
@@ -162,6 +165,7 @@ void GlowFilter::draw(ofFbo & source, float time) {
 
 	glBlendEquation(GL_FUNC_ADD);
 	glBlendFuncSeparate(
+		// RGBは発光分を足し、合成先のアルファはそのまま保つ。
 		GL_ONE, GL_ONE,
 		GL_ZERO, GL_ONE);
 
@@ -173,6 +177,7 @@ void GlowFilter::draw(ofFbo & source, float time) {
 		// 最も狭い光は一定、それ以外の光を点滅させる
 		const float pulse = (i == 0) ? 1.0f : brightness;
 
+		// 各解像度の寄与率に、全体の光量とそのフレームの点滅倍率を掛ける。
 		const float gain = glowStrength * blendWeights[i] * pulse;
 
 		compositeShader.setUniformTexture(
@@ -319,6 +324,7 @@ GlowFilter::BlurKernel GlowFilter::makeBlurKernel(float sigma) const {
 
 		kernel.weights[i] = weight;
 
+		// 左右対称なので、中心の重みは一度、正の距離の重みは両側分を分母に加える。
 		if (i == 0) {
 			totalWeight += weight;
 		} else {

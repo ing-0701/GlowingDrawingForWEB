@@ -14,7 +14,7 @@ int main( ){
 #ifdef __EMSCRIPTEN__
 	settings.setSize(800, 600);
 #else
-	settings.setSize(800 + 256, 704);
+	settings.setSize(800 + 256, 740);
 #endif // __EMSCRIPTEN__
 
 	settings.windowMode = OF_WINDOW; //can also be OF_FULLSCREEN
@@ -24,6 +24,7 @@ int main( ){
 #ifdef __EMSCRIPTEN__
 	const auto context = emscripten_webgl_get_current_context();
 
+	// PaintCoreがRGBA32FのFBOを使う前に、浮動小数点画像への描画、合成、線形補間を使えるか確認する。
 	const bool canRenderFloat = emscripten_webgl_enable_extension(context, "EXT_color_buffer_float");
 	const bool canBlendFloat = emscripten_webgl_enable_extension(context, "EXT_float_blend");
 	const bool canFilterFloat = emscripten_webgl_enable_extension(context, "OES_texture_float_linear");

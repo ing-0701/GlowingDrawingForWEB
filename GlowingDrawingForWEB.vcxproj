@@ -261,7 +261,6 @@
     <ClInclude Include="addons\ofxPaintCore\src\LayerList.h" />
     <ClInclude Include="addons\ofxPaintCore\src\PaintSession.h" />
     <ClInclude Include="addons\ofxPaintCore\src\PaintEditor.h" />
-    <ClInclude Include="addons\ofxPaintCore\src\CanvasView.h" />
     <ClInclude Include="addons\ofxPaintCore\src\LayerExtension.h" />
     <ClInclude Include="addons\ofxPaintCore\src\PaintEngine.h" />
     <ClInclude Include="addons\ofxPaintCore\src\PaintLayer.h" />

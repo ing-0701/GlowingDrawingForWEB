@@ -23,6 +23,7 @@
             <canvas class="emscripten" id="canvas" tabindex=-1></canvas>
         </div>
 
+        <!-- canvasと読み込み表示に結びつけるModuleを先に用意し、その後でEmscriptenの生成スクリプトを読み込む。 -->
         <script type="text/javascript" src="app.js"></script>
         {{{ SCRIPT }}}
     </div>

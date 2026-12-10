@@ -5,6 +5,7 @@ void PaintTool::setup() {
     PaintSession::setup(std::make_unique<NormalFilter>());
 }
 
+// アプリはレイヤーの種類に応じた拡張を選ぶ。レイヤーと拡張の所有権や履歴はPaintSessionが管理する。
 int PaintTool::addLayer(LayerType type, bool recordHistory) {
     switch (type) {
     case LayerType::Normal:

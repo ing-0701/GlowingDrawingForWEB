@@ -29,6 +29,8 @@ function toRgbNumber({ hue, saturation, value }: Hsv) {
     // RGBのうち、最大の要素の値がchroma、中間の要素の値がx、最小の要素の値が0
     // これがRGBの理想的な「差」の関係（比率ではない）
     // 輝度とは、RGBのうち最大の要素の値である
+    // ↑このコメントは誤りです
+    // RGBの最大成分で決まるのは、ここで使っているHSVの明度（Value）。
     // よってRGBの全てにmを足せば正しく変換できる
 
     let r = 0
@@ -79,6 +81,8 @@ export default function ColorPicker({
 
     //マウスの位置とカラーピッカーの位置を計算して彩度と明度を取得
     //色相はすでに決まっているため、この関数が呼ばれたときペンの色が決まる
+    // ↑このコメントは誤りです
+    // 現在の色相を使って選択色を更新し、呼び出し元に通知する。同じ部品をブラシ用と背景用で使う。
     function pick(event: PointerEvent<HTMLDivElement>) {
         const rect = event.currentTarget.getBoundingClientRect()
 

@@ -259,6 +259,8 @@
 }
 
 /* 発光モードがオンのときのボタン */
+/* ↑このコメントは誤りです */
+/* 現在のUIでは、表示中のパネルに対応するヘッダーボタンを明るく表示する。 */
 .drawing-app .drawing-glow-button[aria-pressed='true'],
 .drawing-app .drawing-header-actions button[aria-expanded='true'] {
     background: #eee;
@@ -380,6 +382,11 @@
     color: #ddd;
 }
 
+.drawing-app .drawing-layer-visibility {
+    flex: 0 0 38px;
+    padding: 4px;
+}
+
 .drawing-app .drawing-layer-delete {
     flex: 0 0 28px;
     padding: 4px;
@@ -388,6 +395,10 @@
 .drawing-layer-panel button:disabled {
     opacity: 0.4;
     cursor: default;
+}
+
+.drawing-layer-opacity {
+    margin-top: 16px;
 }
 
 .drawing-glow-controls {

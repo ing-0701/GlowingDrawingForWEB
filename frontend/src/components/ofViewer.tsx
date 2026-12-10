@@ -18,6 +18,8 @@ type PaintCommand =
     | 'addGlow'
     | { type: 'selectLayer'; layerId: number }
     | { type: 'deleteLayer'; layerId: number }
+    | { type: 'toggleLayerVisibility'; layerId: number }
+    | { type: 'setLayerOpacity'; layerId: number; value: number }
     | {
         type: 'moveLayer'
         layerId: number
@@ -35,6 +37,8 @@ type PaintLayer = {
     name: string
     type: 'Normal' | 'Glow'
     glow: GlowParameters | null
+    visible?: boolean
+    opacity?: number
 }
 
 type PaintLayerState = {
@@ -42,6 +46,7 @@ type PaintLayerState = {
     layers: PaintLayer[]
 }
 
+// iframe内のwindowをReactとWASMの受け渡しに使う。色やブラシ設定は最新値、操作はキュー、レイヤー一覧はWASMからの返答。
 type PaintWindow = Window & {
     paintBackgroundColor?: number
     paintColor?: number
@@ -61,6 +66,7 @@ function BrushSizePreview({
         size: number
         alpha: number
      }) {
+    // PaintCoreのbrushRadius()と同じ単位変換で、設定値からキャンバス上の半径を求める。
     const radius = size * 25
     const diameter = radius * 2
 
@@ -201,6 +207,7 @@ export default function OfViewer() {
         }
     }
 
+    // Reactから操作の順番を保って送り、iframe内のWASMがupdate()で処理する。
     function sendCommand(command: PaintCommand) {
         const paintWindow = iframeRef.current?.contentWindow as PaintWindow | null
 
@@ -244,6 +251,22 @@ export default function OfViewer() {
                         }
                     }
                 }),
+            }
+        })
+    }
+
+    function sendLayerOpacity(layerId: number, value: number) {
+        sendCommand({ type: 'setLayerOpacity', layerId, value })
+
+        // WASMによる反映を待つ間もスライダーの値を表示する。
+        setLayerState((previous) => {
+            if (!previous) return previous
+
+            return {
+                ...previous,
+                layers: previous.layers.map((layer) =>
+                    layer.id === layerId ? { ...layer, opacity: value } : layer
+                ),
             }
         })
     }
@@ -360,6 +383,7 @@ export default function OfViewer() {
                 throw new Error('サーバーから動画の取得先が返されませんでした。')
             }
 
+            // QRコードを読んだ端末でも使えるよう、APIの相対パスを今の配信元の絶対URLに変換する。
             const url = new URL(
                 result.download_path,
                 window.location.origin
@@ -674,6 +698,7 @@ export default function OfViewer() {
                                             return
                                         }
 
+                                        // 並びが変わっても対象を特定できるよう、元と移動先のレイヤーIDを送る。
                                         sendCommand({
                                             type: 'moveLayer',
                                             layerId: draggedId,
@@ -715,6 +740,21 @@ export default function OfViewer() {
                                         <small>{layer.type}Layer</small>
                                     </button>
 
+                                    {typeof layer.visible === 'boolean' && (
+                                        <button
+                                            type="button"
+                                            className="drawing-layer-visibility"
+                                            aria-label={`${layer.name}の表示`}
+                                            aria-pressed={layer.visible}
+                                            onClick={() => sendCommand({
+                                                type: 'toggleLayerVisibility',
+                                                layerId: layer.id,
+                                            })}
+                                        >
+                                            {layer.visible ? 'ON' : 'OFF'}
+                                        </button>
+                                    )}
+
                                     <button
                                         type="button"
                                         className="drawing-layer-delete"
@@ -730,6 +770,24 @@ export default function OfViewer() {
                                 </li>
                             ))}
                         </ul>
+                    )}
+
+                    {selectedLayer && typeof selectedLayer.opacity === 'number' && (
+                        <label className="drawing-field drawing-layer-opacity">
+                            <span>レイヤーの不透明度 {Math.round(selectedLayer.opacity * 100)}%</span>
+                            <input
+                                type="range"
+                                min={0}
+                                max={1}
+                                step={0.01}
+                                value={selectedLayer.opacity}
+                                style={rangeStyle(selectedLayer.opacity, 0, 1)}
+                                onChange={(event) => sendLayerOpacity(
+                                    selectedLayer.id,
+                                    event.currentTarget.valueAsNumber,
+                                )}
+                            />
+                        </label>
                     )}
 
                     {selectedLayer && selectedGlow ? (

@@ -37,6 +37,7 @@ EM_JS(int, getPenMode, (), {
 	return 1;
 })
 
+// Reactが積んだ命令を先頭から1件取り出す。付随するIDや値は後続のgetPaintCommand系関数で読む。
 EM_JS(int, takePaintCommand, (), {
 	const commands = window['paintCommands'];
 
@@ -64,6 +65,14 @@ EM_JS(int, takePaintCommand, (), {
 		}
 
 		window['paintCommandLayerId'] = command.layerId;
+
+		if (command.type === 'toggleLayerVisibility') return 12;
+
+		if (command.type === 'setLayerOpacity') {
+			if (!Number.isFinite(command.value)) return 0;
+			window['paintCommandValue'] = command.value;
+			return 13;
+		}
 
 		if (command.type === 'setGlowParameter') {
 			// 値が有限か判定
@@ -125,7 +134,6 @@ EM_JS(void, publishLayerState, (const char * jsonText), {
 #endif
 
 bool modelingFlag = false;
-bool pickerFlag = false;
 
 //--------------------------------------------------------------
 void ofApp::setup() {
@@ -133,18 +141,36 @@ void ofApp::setup() {
 
 	ofSetFrameRate(60);
 
-	ui.undo.addListener(&paintTool, &PaintTool::undo);
-	ui.redo.addListener(&paintTool, &PaintTool::redo);
-	ui.deleteAll.addListener(this, &ofApp::beforeDeleteAll);
-
 	paintTool.setup();
 
 #ifndef __EMSCRIPTEN__
+	paintTool.setBackground(ofColor(20));
+
+	paintcoreui::PaintEditorLayout layout;
+	const float uiX = static_cast<float>(mainWidth);
+	layout.colorPickerPosition = { uiX, 16.0f };
+	layout.brushPickerSize = { 256.0f, 256.0f };
+	layout.brushPanelPosition = { uiX, 306.0f };
+	layout.penSizeSliderSize = { 256.0f, 24.0f };
+	layout.penAlphaSliderSize = layout.penSizeSliderSize;
+	layout.eraserSizeSliderSize = layout.penSizeSliderSize;
+	layout.eraserAlphaSliderSize = layout.penSizeSliderSize;
+	layout.backgroundButtonPosition = { uiX, 438.0f };
+	layout.backgroundWidth = 100.0f;
+	layout.showLayerPanel = false;
+	layout.minimumBrushSize = 0.05f;
+	layout.maximumBrushSize = 1.0f;
+	layout.minimumBrushAlpha = 0.01f;
+	layout.maximumBrushAlpha = 1.0f;
+	editor.setup(layout);
+
 	ui.glowSigma.addListener(this, &ofApp::onGlowParameterChanged);
 	ui.glowStrength.addListener(this, &ofApp::onGlowParameterChanged);
 	ui.glowPeriod.addListener(this, &ofApp::onGlowParameterChanged);
+	ui.layerOpacity.addListener(this, &ofApp::onLayerOpacityChanged);
 
 	syncGlowControls();
+	syncLayerOpacityControl();
 #endif // !__EMSCRIPTEN__
 }
 
@@ -160,11 +186,13 @@ void ofApp::update() {
 		loopTimingConfigured = (result == 0);
 	}
 	// 上の内容ちゃんと理解してないからいつか確認して
+	// requestAnimationFrameに合わせてメインループを実行する。設定が失敗した場合は次のupdateで再試行する。
 
 	if (paintTool.isDrawing()) {
 		return;
 	}
 
+	// 描画中は先のreturnでキューを保持する。0は空または未対応の命令を表し、このフレームでの処理を終える。
 	int command = takePaintCommand();
 
 	while (command != 0) {
@@ -191,6 +219,7 @@ void ofApp::update() {
 			const int layerId = getPaintCommandLayerId();
 			const int targetLayerId = getPaintCommandTargetLayerId();
 
+			// Web側は移動先のレイヤーIDを送る。ここで最新の配列上の位置に変換する。
 			const int destinationIndex = paintTool.findLayerIndex(targetLayerId);
 
 			if (destinationIndex != -1) {
@@ -215,6 +244,15 @@ void ofApp::update() {
 
 				glow->setParameters(sigma, strength, period);
 			}
+		} else if (command == 12) {
+			const int id = getPaintCommandLayerId();
+			if (paintTool.findLayerIndex(id) >= 0) {
+				paintTool.setLayerVisible(id, !paintTool.getLayer(id).visible);
+			}
+		} else if (command == 13) {
+			paintTool.setLayerOpacity(
+				getPaintCommandLayerId(),
+				static_cast<float>(getPaintCommandValue()));
 		}
 
 		command = takePaintCommand();
@@ -223,6 +261,7 @@ void ofApp::update() {
 	syncLayerStateToWeb();
 #else
 	syncGlowControls();
+	syncLayerOpacityControl();
 #endif // __EMSCRIPTEN__
 }
 
@@ -230,27 +269,24 @@ void ofApp::update() {
 void ofApp::draw() {
 #ifdef __EMSCRIPTEN__
 	paintTool.setBackground(ofColor::fromHex(getBackgroundColor()));
-    ofBackground(paintTool.getBackground());
 #else
-	ui.updateBackgroundPicker();
-	paintTool.setBackground(ui.getBackgroundColor());
+	editor.updateUi();
+#endif
 	ofBackground(paintTool.getBackground());
-	const bool isPen = ui.penSwitch;
 
+#ifndef __EMSCRIPTEN__
+	ofPushStyle();
 	ofSetColor(100);
 	ofDrawRectangle(mainWidth, 256, 256, ofGetHeight() - 256);
-
-	ui.placeUi(isPen);
-	ui.updatePicker(mainWidth);
-	if (pickerFlag) {
-		ui.picking(ofGetMouseX(), ofGetMouseY(), mainWidth);
-		brushColor = ui.pickedColor;
-	}
-#endif // __EMSCRIPTEN__
+	ofPopStyle();
+#endif
 
 	paintTool.drawCanvas(paintTool.isDrawing());
 
 #ifndef __EMSCRIPTEN__
+	editor.drawUi();
+	ui.layerOpacity.draw();
+	ui.drawGlowControls();
 	ui.drawLayerPanel(
 		paintTool.engine.getLayers(),
 		paintTool.getSelectedLayerId(),
@@ -276,15 +312,12 @@ void ofApp::mouseMoved(int x, int y) {
 //--------------------------------------------------------------
 void ofApp::mouseDragged(int x, int y, int button) {
 #ifndef __EMSCRIPTEN__
-	if (ui.isBackgroundPicking()) {
-		ui.dragBackgroundPicking(x, y);
-		return;
-	}
-#endif
-
+	editor.mouseDragged(x, y, button);
+#else
 	if (paintTool.isDrawing()) {
 		paintTool.pointerDragged(glm::vec2(x, y));
 	}
+#endif
 }
 
 //--------------------------------------------------------------
@@ -317,28 +350,26 @@ void ofApp::mousePressed(int x, int y, int button) {
 			ui.scrollLayerPanel(0.0f, static_cast<int>(paintTool.engine.getLayers().size()));
 			return;
 
+		case LayerUiActionType::ToggleVisibility:
+			if (paintTool.findLayerIndex(action.layerId) >= 0) {
+				paintTool.setLayerVisible(
+					action.layerId, !paintTool.getLayer(action.layerId).visible);
+			}
+			return;
+
 		case LayerUiActionType::Move:
 		case LayerUiActionType::None:
 			break;
 		}
 	}
 
-	if (ui.beginBackgroundPicking(x, y)) {
-		return;
+	editor.mousePressed(x, y, button);
+#else
+	if (0 <= x && x < mainWidth && 0 <= y && y < mainHeight) {
+		paintTool.setBrushSettings(readBrushSettings());
+		paintTool.pointerPressed(glm::vec2(x, y));
 	}
 #endif
-
-	if (0 <= x && x < mainWidth && 0 <= y && y < mainHeight) {
-
-        paintTool.setBrushSettings(readBrushSettings());
-        paintTool.pointerPressed(glm::vec2(x, y));
-	}
-
-#ifndef __EMSCRIPTEN__
-	if (mainWidth <= x && x < ofGetWidth() && 0 <= y && y < 256) {
-		pickerFlag = true;
-	}
-#endif // !__EMSCRIPTEN__
 }
 
 //--------------------------------------------------------------
@@ -359,12 +390,10 @@ void ofApp::mouseReleased(int x, int y, int button) {
 			action.destinationIndex);
 	}
 
-	ui.endBackgroundPicking();
+	editor.mouseReleased(x, y, button);
+#else
+	paintTool.pointerReleased();
 #endif
-
-    paintTool.pointerReleased();
-
-	pickerFlag = false;
 }
 
 //--------------------------------------------------------------
@@ -389,9 +418,6 @@ void ofApp::dragEvent(ofDragInfo dragInfo) {
 
 //--------------------------------------------------------------
 void ofApp::exit() {
-	ui.undo.removeListener(&paintTool, &PaintTool::undo);
-	ui.redo.removeListener(&paintTool, &PaintTool::redo);
-	ui.deleteAll.removeListener(this, &ofApp::beforeDeleteAll);
 #ifndef __EMSCRIPTEN__
 	ui.glowSigma.removeListener(
 		this, &ofApp::onGlowParameterChanged);
@@ -399,6 +425,7 @@ void ofApp::exit() {
 		this, &ofApp::onGlowParameterChanged);
 	ui.glowPeriod.removeListener(
 		this, &ofApp::onGlowParameterChanged);
+	ui.layerOpacity.removeListener(this, &ofApp::onLayerOpacityChanged);
 #endif
 }
 
@@ -419,13 +446,8 @@ void ofApp::mouseScrolled(
 		return;
 	}
 
-	// レイヤー一覧が表示されている領域
-	const ofRectangle listArea(
-		mainWidth + 104, 386,
-		148, 46 * 4);
-
 	// レイヤー一覧の上でスクロールした場合だけ処理する
-	if (listArea.inside(x, y)) {
+	if (ui.isOverLayerList(x, y)) {
 		ui.scrollLayerPanel(
 			scrollY,
 			static_cast<int>(paintTool.engine.getLayers().size()));
@@ -437,6 +459,8 @@ void ofApp::mouseScrolled(
 // JSON形式の変数に選択中のIDとそれに対応するレイヤー情報を入れて、文字列に変換して
 // それを引数としてpublishLayerStateを呼ぶ関数
 // 要は選択中のレイヤーの情報をReactに教えるためのもの
+// ↑このコメントは誤りです
+// 選択中のIDと、表示順に並べた全レイヤーの状態をReactへ公開する。Glowの設定もレイヤーごとに送る。
 void ofApp::syncLayerStateToWeb() {
 	ofJson state;
 	state["selectedLayerId"] = paintTool.getSelectedLayerId();
@@ -449,6 +473,8 @@ void ofApp::syncLayerStateToWeb() {
 
 		item["id"] = layer->id;
 		item["name"] = layer->name;
+		item["visible"] = layer->visible;
+		item["opacity"] = layer->opacity;
 		item["type"] = glow ? "Glow" : "Normal";
 		item["glow"] = nullptr;
 
@@ -530,13 +556,37 @@ void ofApp::onGlowParameterChanged(float &) {
 		ui.glowStrength,
 		ui.glowPeriod);
 }
+
+// 選択・削除・Undoなどで対象が変わったら、選択中のレイヤーの保存値をスライダーへ表示する。
+void ofApp::syncLayerOpacityControl() {
+	layerOpacityLayerId = paintTool.getSelectedLayerId();
+	if (paintTool.findLayerIndex(layerOpacityLayerId) < 0) {
+		return;
+	}
+
+	const float opacity = paintTool.getLayer(layerOpacityLayerId).opacity;
+	if (static_cast<float>(ui.layerOpacity) != opacity) {
+		syncingLayerOpacity = true;
+		ui.layerOpacity = opacity;
+		syncingLayerOpacity = false;
+	}
+}
+
+void ofApp::onLayerOpacityChanged(float & value) {
+	// 同期によるイベントと、スライダーの表示対象が切り替わった直後のイベントを無視する。
+	if (syncingLayerOpacity || layerOpacityLayerId != paintTool.getSelectedLayerId()) {
+		return;
+	}
+
+	paintTool.setLayerOpacity(layerOpacityLayerId, value);
+}
 #endif // __EMSCRIPTEN__
 
+#ifdef __EMSCRIPTEN__
 paintcore::BrushSettings ofApp::readBrushSettings() {
 	// UIで変更しない設定は、現在の値を引き継ぐ。
 	auto settings = paintTool.getBrushSettings();
 
-#ifdef __EMSCRIPTEN__
 	settings.isPen = getPenMode() != 0;
 
 	settings.size = static_cast<float>(getPenSize());
@@ -549,12 +599,6 @@ paintcore::BrushSettings ofApp::readBrushSettings() {
 
 	settings.eraserAlpha = static_cast<float>(getEraserAlpha() * 255);
 
-#else
-	settings.isPen = ui.penSwitch;
-	settings.color = brushColor;
-
-	ui.brushControls.applyTo(settings);
-#endif
-
 	return settings;
 }
+#endif

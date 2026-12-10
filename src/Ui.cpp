@@ -6,46 +6,23 @@ Ui::Ui(int mainWidth) {
 	ofxGuiSetDefaultHeight(10);
 
 #ifndef __EMSCRIPTEN__
-	const float actionX = static_cast<float>(mainWidth);
-	const float actionWidth = 100.0f;
-	const float controlsX = static_cast<float>(mainWidth + 104);
-	const float controlsWidth = 148.0f;
+	constexpr float glowSliderWidth = 256.0f;
+	constexpr float glowSliderHeight = 20.0f;
+	constexpr float glowSliderTop = 664.0f;
+	constexpr float glowSliderSpacing = 22.0f;
 
-	colorPicker.setup(mainWidth, 0);
+	layerOpacity.setup("Layer opacity", 1.0f, 0.0f, 1.0f, 256, 20);
+	layerOpacity.setPosition(mainWidth, 638);
 
-	brushControls.setup(
-		controlsX,
-		290.0f,
-		controlsWidth);
-	penSwitch.setup("pen/eraser", true);
-	penSwitch.setSize(100, 30);
-	penSwitch.setPosition(actionX, 290.0f);
-	undo.setup("undo");
-	undo.setSize(100, 30);
-	undo.setPosition(actionX, 322.0f);
-	redo.setup("redo");
-	redo.setSize(100, 30);
-	redo.setPosition(actionX, 354.0f);
-	deleteAll.setup("delete");
-	deleteAll.setSize(100, 30);
-	deleteAll.setPosition(actionX, 386.0f);
 	glowSigma.setup("sigma", 2.5f, 1.0f, 4.0f);
-	glowSigma.setSize(256, 30);
-	glowSigma.setPosition(mainWidth, 606);
+	glowSigma.setSize(glowSliderWidth, glowSliderHeight);
+	glowSigma.setPosition(mainWidth, glowSliderTop);
 	glowStrength.setup("glowStrength", 4.5f, 1.5f, 7.5f);
-	glowStrength.setSize(256, 30);
-	glowStrength.setPosition(mainWidth, 638);
+	glowStrength.setSize(glowSliderWidth, glowSliderHeight);
+	glowStrength.setPosition(mainWidth, glowSliderTop + glowSliderSpacing);
 	glowPeriod.setup("period", 1.0f, 0.3f, 3.0f);
-	glowPeriod.setSize(256, 30);
-	glowPeriod.setPosition(mainWidth, 670);
-	backgroundButton.setup("background");
-	backgroundButton.setSize(actionWidth, 30.0f);
-	backgroundButton.setPosition(actionX, 418.0f);
-	backgroundButton.addListener(this, &Ui::toggleBackgroundPicker);
-
-	backgroundPicker.setup(actionX, 452.0f, actionWidth);
-	backgroundPicker.setColor(ofColor(20));
-	backgroundPicker.setEnabled(false);
+	glowPeriod.setSize(glowSliderWidth, glowSliderHeight);
+	glowPeriod.setPosition(mainWidth, glowSliderTop + 2.0f * glowSliderSpacing);
 
 	// 起動時はNormalレイヤーなので、操作を受け付けない
 	glowSigma.unregisterMouseEvents();
@@ -54,93 +31,23 @@ Ui::Ui(int mainWidth) {
 #endif // !__EMSCRIPTEN__
 
 	layerAddRect.set(
-		mainWidth + 104, 354,
+		mainWidth + 104, 438,
 		148, 28);
 
 	layerList.setup(
-		mainWidth + 104, 386,
-		148, layerRowHeight, visibleLayerCount);
+		layerAddRect.x, layerAddRect.getBottom() + 4.0f,
+		layerAddRect.width, layerRowHeight, visibleLayerCount);
 }
 
 #ifndef __EMSCRIPTEN__
-void Ui::toggleBackgroundPicker() {
-	backgroundPickerVisible = !backgroundPickerVisible;
-	backgroundPicker.setEnabled(backgroundPickerVisible);
-}
-
-ofColor Ui::getBackgroundColor() const {
-	return backgroundPicker.getColor();
-}
-
-bool Ui::isBackgroundPicking() const {
-	return backgroundPicking;
-}
-
-bool Ui::beginBackgroundPicking(int x, int y) {
-	if (!backgroundPickerVisible || !backgroundPicker.contains(x, y)) {
-		return false;
-	}
-
-	backgroundPicking = true;
-	backgroundPicker.select(x, y);
-	return true;
-}
-
-void Ui::dragBackgroundPicking(int x, int y) {
-	if (backgroundPicking) {
-		backgroundPicker.select(x, y);
-	}
-}
-
-void Ui::endBackgroundPicking() {
-	backgroundPicking = false;
-}
-
-void Ui::updateBackgroundPicker() {
-	backgroundPicker.update();
-}
-
-#endif // !__EMSCRIPTEN__
-
-void Ui::updatePicker(int mainWidth) {
-#ifdef __EMSCRIPTEN__
-#else
-	colorPicker.drawPicker();
-#endif
-}
-
-void Ui::picking(int x, int y, int mainWidth) {
-#ifdef __EMSCRIPTEN__
-#else
-	colorPicker.pick(x, y);
-	pickedColor = colorPicker.getColor();
-#endif // __EMSCRIPTEN__
-}
-
-void Ui::placeUi(bool isPen) {
-
-#ifndef __EMSCRIPTEN__
-	colorPicker.drawHueSlider();
-	brushControls.draw(isPen);
-	penSwitch.draw();
-	undo.draw();
-	redo.draw();
-	deleteAll.draw();
-	backgroundButton.draw();
-
-	if (backgroundPickerVisible) {
-		backgroundPicker.drawPicker();
-		backgroundPicker.drawSelection();
-		backgroundPicker.drawHueSlider();
-	}
-
+void Ui::drawGlowControls() {
 	if (glowControlsEnabled) {
 		glowSigma.draw();
 		glowStrength.draw();
 		glowPeriod.draw();
 	}
-#endif // __EMSCRIPTEN__
 }
+#endif // !__EMSCRIPTEN__
 
 // レイヤーの矩形を得る関数
 // 引数は「上から何個目の矩形か」の数字で、それに応じた位置を得る
@@ -229,6 +136,15 @@ void Ui::drawLayerPanel(
 				rect.x + 8,
 				rect.y + 34);
 
+			const auto visibilityRect = getLayerVisibilityRect(row);
+			ofSetColor(layer.visible ? ofColor(65, 135, 85) : ofColor(45));
+			ofDrawRectangle(visibilityRect);
+			ofSetColor(255);
+			ofDrawBitmapString(
+				layer.visible ? "ON" : "OFF",
+				visibilityRect.x + 5.0f,
+				visibilityRect.y + 14.0f);
+
 			const ofRectangle deleteRect = getLayerDeleteRect(row);
 
 			// 最後の1枚は削 > 1除できないので、暗く表示する
@@ -288,6 +204,13 @@ LayerUiAction Ui::pressLayerPanel(
 			break;
 		}
 
+		// ボタンの判定を行全体より先に行い、ON/OFFや削除のクリックで選択やドラッグを開始しない。
+		if (getLayerVisibilityRect(row).inside(x, y)) {
+			action.type = LayerUiActionType::ToggleVisibility;
+			action.layerId = layers[index]->id;
+			return action;
+		}
+
 		if (getLayerDeleteRect(row).inside(x, y)) {
 			if (layers.size() > 1) {
 				action.type = LayerUiActionType::Delete;
@@ -330,6 +253,10 @@ LayerUiAction Ui::releaseLayerPanel(
 	return action;
 }
 
+bool Ui::isOverLayerList(int x, int y) const {
+	return layerList.bounds().inside(x, y);
+}
+
 void Ui::scrollLayerPanel(float scrollY, int layerCount) {
 	if (layerMenuOpen) {
 		return;
@@ -346,4 +273,9 @@ ofRectangle Ui::getLayerDeleteRect(int visibleRow) const {
 		rowRect.y + 4,
 		22,
 		22);
+}
+
+ofRectangle Ui::getLayerVisibilityRect(int visibleRow) const {
+	const auto deleteRect = getLayerDeleteRect(visibleRow);
+	return { deleteRect.x - 38.0f, deleteRect.y, 34.0f, 20.0f };
 }

@@ -42,6 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
   var progressElement = document.getElementById("progress");
   var spinnerElement = document.getElementById("spinner");
 
+  // 生成されたEmscriptenランタイムが、描画先と読み込み状況の通知先をここから取得する。
   var Module = {
     print: (function () {
       var element = document.getElementById("output");
