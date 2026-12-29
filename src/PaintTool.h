@@ -9,7 +9,7 @@ class PaintTool : public paintcore::PaintSession {
 public:
     using paintcore::PaintSession::PaintSession;
     void setup();
-    int addLayer(LayerType type, bool recordHistory = true);
+    int addLayer(LayerType type);
 	void toggleLayerVisiblityWidthHistory(int layerId);
     LayerFilter& getFilter(int layerId);
     GlowFilter* getGlowFilter(int layerId);

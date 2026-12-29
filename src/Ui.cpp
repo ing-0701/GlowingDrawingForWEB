@@ -11,9 +11,11 @@ Ui::Ui(int mainWidth) {
 	constexpr float glowSliderTop = 664.0f;
 	constexpr float glowSliderSpacing = 22.0f;
 
+	// paintcoreのレイヤーパネルを使えない都合上、不透明度スライダーも使えないので新規に用意
 	layerOpacity.setup("Layer opacity", 1.0f, 0.0f, 1.0f, 256, 20);
 	layerOpacity.setPosition(mainWidth, 638);
 
+	// GLOW関連のスライダー
 	glowSigma.setup("sigma", 2.5f, 1.0f, 4.0f);
 	glowSigma.setSize(glowSliderWidth, glowSliderHeight);
 	glowSigma.setPosition(mainWidth, glowSliderTop);
@@ -28,6 +30,7 @@ Ui::Ui(int mainWidth) {
 	glowSigma.unregisterMouseEvents();
 	glowStrength.unregisterMouseEvents();
 	glowPeriod.unregisterMouseEvents();
+
 #endif // !__EMSCRIPTEN__
 
 	layerAddRect.set(

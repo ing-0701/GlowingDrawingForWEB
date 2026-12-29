@@ -33,7 +33,9 @@ public:
 	const static int mainWidth = 800;
 	const static int mainHeight = 600;
 
-	PaintTool paintTool = PaintTool(mainWidth, mainHeight);
+	PaintTool paintTool = PaintTool {
+		paintcore::PaintSettings{mainWidth, mainHeight}
+	};
 #ifndef __EMSCRIPTEN__
 	paintcoreui::PaintEditor editor{ paintTool };
 #endif

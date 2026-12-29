@@ -6,12 +6,12 @@ void PaintTool::setup() {
 }
 
 // アプリはレイヤーの種類に応じた拡張を選ぶ。レイヤーと拡張の所有権や履歴はPaintSessionが管理する。
-int PaintTool::addLayer(LayerType type, bool recordHistory) {
+int PaintTool::addLayer(LayerType type) {
     switch (type) {
     case LayerType::Normal:
-        return PaintSession::addLayer(std::make_unique<NormalFilter>(), recordHistory);
+        return PaintSession::addLayer(std::make_unique<NormalFilter>());
     case LayerType::Glow:
-        return PaintSession::addLayer(std::make_unique<GlowFilter>(), recordHistory);
+        return PaintSession::addLayer(std::make_unique<GlowFilter>());
     default:
         throw std::invalid_argument("Unsupported layer type.");
     }
