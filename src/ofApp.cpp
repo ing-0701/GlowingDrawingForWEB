@@ -185,7 +185,7 @@ void ofApp::update() {
 
 		loopTimingConfigured = (result == 0);
 	}
-	// 上の内容ちゃんと理解してないからいつか確認して
+
 	// requestAnimationFrameに合わせてメインループを実行する。設定が失敗した場合は次のupdateで再試行する。
 
 	if (paintTool.isDrawing()) {
@@ -456,10 +456,6 @@ void ofApp::mouseScrolled(
 }
 
 #ifdef __EMSCRIPTEN__
-// JSON形式の変数に選択中のIDとそれに対応するレイヤー情報を入れて、文字列に変換して
-// それを引数としてpublishLayerStateを呼ぶ関数
-// 要は選択中のレイヤーの情報をReactに教えるためのもの
-// ↑このコメントは誤りです
 // 選択中のIDと、表示順に並べた全レイヤーの状態をReactへ公開する。Glowの設定もレイヤーごとに送る。
 void ofApp::syncLayerStateToWeb() {
 	ofJson state;

@@ -150,7 +150,7 @@ void Ui::drawLayerPanel(
 
 			const ofRectangle deleteRect = getLayerDeleteRect(row);
 
-			// 最後の1枚は削 > 1除できないので、暗く表示する
+			// 最後の1枚は削除できないので、暗く表示する
 			if (layers.size() > 1) {
 				ofSetColor(150, 60, 60);
 			} else {
@@ -170,8 +170,8 @@ void Ui::drawLayerPanel(
 	ofPopStyle();
 }
 
-// クリックしたのがどのボタンだったかを判定し、actiontypeを返す関数
-// レイヤーがクリックされていた場合draggedlayerに設定
+// クリックされた位置に応じてLayerUiActionを返す
+// レイヤー行がクリックされた場合はlayerListでドラッグを開始する
 LayerUiAction Ui::pressLayerPanel(
 	int x,
 	int y,

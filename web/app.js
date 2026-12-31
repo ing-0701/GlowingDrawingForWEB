@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
   var Module = {
     print: (function () {
       var element = document.getElementById("output");
-      if (element) element.value = ""; // clear browser cache
+      if (element) element.value = ""; // Clear the output field
       return (...args) => {
         var text = args.join(" ");
         console.log(text);
@@ -117,22 +117,4 @@ document.addEventListener('DOMContentLoaded', () => {
       if (text) console.error(`[post-exception status] ${text}`);
     };
   };
-
-  // const fullscreenButton = document.getElementById('fullscreenButton');
-
-  // // Attach the event listener to handle fullscreen functionality
-  // fullscreenButton.addEventListener('click', () => {
-  //   const pointerLock = document.getElementById('pointerLock').checked;
-  //   const resize = document.getElementById('resize').checked;
-
-  //   // Ensure `Module.requestFullscreen` is available before calling it
-  //   if (typeof Module.requestFullscreen === 'function') {
-  //     Module.requestFullscreen(pointerLock, resize);
-  //   } else {
-  //     console.error('Module.requestFullscreen is not defined.');
-  //   }
-  // });
-// });
-
-
 

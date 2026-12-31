@@ -309,6 +309,7 @@
     <None Include="bin\data\shaders\glowDownsample.vert" />
     <None Include="bin\data\shaders\glowDownsampleWeb.frag" />
     <None Include="bin\data\shaders\glowDownsampleWeb.vert" />
+    <None Include="README.md" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ProjectExtensions>

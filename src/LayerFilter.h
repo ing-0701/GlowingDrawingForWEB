@@ -2,7 +2,7 @@
 
 #include "LayerExtension.h"
 
-// このクラスは様々なフィルター以前の抽象クラス
+// 全てのフィルター共通の機能を用意した基底クラス
 
 // レイヤーの種類
 enum class LayerType {
@@ -10,7 +10,7 @@ enum class LayerType {
 	Glow
 };
 
-// 全てのフィルター共通の機能
+// LayerExtensionからある三つの機能に加えて、getTypeを追加している
 class LayerFilter : public paintcore::LayerExtension {
 	public :
 		virtual ~LayerFilter() = default;
