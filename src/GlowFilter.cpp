@@ -89,8 +89,6 @@ void GlowFilter::draw(ofFbo & source, float time) {
 		return;
 	}
 
-	// ここから下把握できてない！
-
 	// 元画像換算のsigmaと、aの比率
 	constexpr float sigmaRatios[4] = {
 		0.628f,
@@ -115,10 +113,7 @@ void GlowFilter::draw(ofFbo & source, float time) {
 		0.26801263f,
 		0.44507133f
 	};
-	// ここまで！！
 
-	// 元画像が変化したときだけ改めてフィルターをかける
-	// ↑このコメントは誤りです
 	// 元画像の更新やsigmaの変更でキャッシュが無効になったときに、縮小とぼかしをやり直す。初回描画もここを通る。
 	if (glowNeedupdate) {
 		// ぼかす前の縮小画像を作る
@@ -169,8 +164,6 @@ void GlowFilter::draw(ofFbo & source, float time) {
 		GL_ONE, GL_ONE,
 		GL_ZERO, GL_ONE);
 
-
-	// ここから下把握できてない！
 	compositeShader.begin();
 
 	for (int i = 0; i < 4; ++i) {
@@ -205,8 +198,6 @@ void GlowFilter::draw(ofFbo & source, float time) {
 	glBlendFuncSeparate(
 		GL_ONE, GL_ONE_MINUS_SRC_ALPHA,
 		GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-
-	// ここまで
 }
 
 float GlowFilter::getSigma() const {

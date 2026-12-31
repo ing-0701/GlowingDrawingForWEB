@@ -28,8 +28,6 @@ function toRgbNumber({ hue, saturation, value }: Hsv) {
     const m = value - chroma
     // RGBのうち、最大の要素の値がchroma、中間の要素の値がx、最小の要素の値が0
     // これがRGBの理想的な「差」の関係（比率ではない）
-    // 輝度とは、RGBのうち最大の要素の値である
-    // ↑このコメントは誤りです
     // RGBの最大成分で決まるのは、ここで使っているHSVの明度（Value）。
     // よってRGBの全てにmを足せば正しく変換できる
 
@@ -80,8 +78,6 @@ export default function ColorPicker({
     }
 
     //マウスの位置とカラーピッカーの位置を計算して彩度と明度を取得
-    //色相はすでに決まっているため、この関数が呼ばれたときペンの色が決まる
-    // ↑このコメントは誤りです
     // 現在の色相を使って選択色を更新し、呼び出し元に通知する。同じ部品をブラシ用と背景用で使う。
     function pick(event: PointerEvent<HTMLDivElement>) {
         const rect = event.currentTarget.getBoundingClientRect()
@@ -92,10 +88,6 @@ export default function ColorPicker({
             value: 1 - clamp((event.clientY - rect.top) / rect.height),
         })
     }
-
-    //カラーコードの文字列を生成
-    // const colorHex =
-    //     `#${toRgbNumber(hsv).toString(16).padStart(6, '0')}`
 
     return (
         <div style={{ width: 256, flexShrink: 0, textAlign: 'left' }}>
@@ -186,30 +178,6 @@ export default function ColorPicker({
                     }}
                 />
             </div>
-
-            {/* カラーコードのテキスト表示 */}
-            {/* 当面使わなさそうなのでいったんコメントアウト */}
-            {/* <div
-                style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    marginTop: 8,
-                    padding: '0 12px',
-                }}
-            >
-                <span
-                    aria-hidden="true"
-                    style={{
-                        display: 'inline-block',
-                        width: 24,
-                        height: 24,
-                        background: colorHex,
-                        border: '1px solid #fff',
-                    }}
-                />
-                <output aria-label="選択色">{colorHex}</output>
-            </div> */}
 
             <label style={{ display: 'block', marginTop: 8, padding: '0 12px' }}>
                 <input

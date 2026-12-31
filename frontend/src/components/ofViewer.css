@@ -258,9 +258,7 @@
     display: none;
 }
 
-/* 発光モードがオンのときのボタン */
-/* ↑このコメントは誤りです */
-/* 現在のUIでは、表示中のパネルに対応するヘッダーボタンを明るく表示する。 */
+/* 表示中のパネルに対応するヘッダーボタンを明るく表示する。 */
 .drawing-app .drawing-glow-button[aria-pressed='true'],
 .drawing-app .drawing-header-actions button[aria-expanded='true'] {
     background: #eee;

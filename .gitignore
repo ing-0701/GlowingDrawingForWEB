@@ -27,3 +27,16 @@ Thumbs.db
 
 # 補間方法の比較用ビルド
 /comparison/
+
+# 保存された動画
+/saved-videos/
+
+# ビルドログ
+/build.log
+
+# Visual Studioのビルド生成物
+/bin/*.exp
+/bin/*.lib
+
+# ローカル環境設定
+/.env

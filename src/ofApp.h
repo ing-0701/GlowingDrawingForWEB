@@ -60,8 +60,6 @@ public:
 	// スライダーの更新を受けてパラメータ更新
 	void onGlowParameterChanged(float & value);
 
-	// スライダーの値をレイヤーごとの変数に同期している最中かの判定
-	// ↑このコメントは誤りです
 	// 選択レイヤーに保存された値をスライダーに反映している間は、スライダーからの書き戻しを抑える。
 	bool syncingGlowControls = false;
 

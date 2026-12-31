@@ -235,6 +235,7 @@
     <None Include="bin\data\shaders\glowDownsampleWeb.vert">
       <Filter>src\shader</Filter>
     </None>
+    <None Include="README.md" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="icon.rc">
